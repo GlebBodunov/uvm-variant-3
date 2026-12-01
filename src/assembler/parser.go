@@ -48,10 +48,10 @@ func Parse(source string) ([]Instruction, error) {
 	var program []Instruction
 	for index, line := range strings.Split(source, "\n") {
 		code, _, _ := strings.Cut(line, ";")
-		words := strings.Fields(code)
-		if len(words) == 0 {
+		if strings.TrimSpace(code) == "" {
 			continue
 		}
+		words := strings.Fields(code)
 		instruction, err := parseInstruction(words[0], words[1:])
 		if err != nil {
 			return nil, fmt.Errorf("строка %d: %w", index+1, err)

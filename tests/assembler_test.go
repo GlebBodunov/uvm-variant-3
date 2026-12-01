@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"bytes"
 	"os"
 	"reflect"
 	"strings"
@@ -8,6 +9,26 @@ import (
 
 	"github.com/GlebBodunov/uvm-variant-3/src/assembler"
 )
+
+func TestSpecificationBytes(t *testing.T) {
+	source, err := os.ReadFile("specification.asm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := assembler.Parse(string(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		0xAB, 0x32, 0x00, 0x00,
+		0x09, 0x00, 0x00, 0x00,
+		0x80, 0x21, 0x00, 0x00,
+		0xB8, 0x2D, 0x00, 0x00,
+	}
+	if got := assembler.Encode(program); !bytes.Equal(got, want) {
+		t.Fatalf("байты % X, ожидались % X", got, want)
+	}
+}
 
 func TestSpecificationFields(t *testing.T) {
 	source, err := os.ReadFile("specification.asm")

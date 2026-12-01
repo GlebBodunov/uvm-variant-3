@@ -8,12 +8,17 @@ import (
 )
 
 const (
-	opLoad       = 11
-	opRead       = 9
-	opWrite      = 0
-	opSign       = 8
+	// OpLoad loads the immediate operand into the accumulator.
+	OpLoad = 11
+	// OpRead reads memory at the address in the accumulator.
+	OpRead = 9
+	// OpWrite stores the accumulator at the operand address.
+	OpWrite = 0
+	// OpSign computes the sign of a value in memory.
+	OpSign = 8
+	// AddressBits is the width of a UVM data address.
+	AddressBits  = 27
 	constantBits = 10
-	addressBits  = 27
 	noOperand    = 0
 )
 
@@ -23,16 +28,18 @@ type Instruction struct {
 	B *uint32
 }
 
-type operation struct {
-	opcode uint32
-	bits   int
+var opcodes = map[string]uint32{
+	"load":  OpLoad,
+	"read":  OpRead,
+	"write": OpWrite,
+	"sgn":   OpSign,
 }
 
-var operations = map[string]operation{
-	"load":  {opLoad, constantBits},
-	"read":  {opRead, noOperand},
-	"write": {opWrite, addressBits},
-	"sgn":   {opSign, addressBits},
+var operandWidths = map[uint32]int{
+	OpLoad:  constantBits,
+	OpRead:  noOperand,
+	OpWrite: AddressBits,
+	OpSign:  AddressBits,
 }
 
 // String formats fields in the same form as the specification examples.
@@ -62,24 +69,25 @@ func Parse(source string) ([]Instruction, error) {
 }
 
 func parseInstruction(mnemonic string, operands []string) (Instruction, error) {
-	op, found := operations[strings.ToLower(mnemonic)]
+	opcode, found := opcodes[strings.ToLower(mnemonic)]
 	if !found {
 		return Instruction{}, fmt.Errorf("неизвестная команда %q", mnemonic)
 	}
-	instruction := Instruction{A: op.opcode}
+	bits := operandWidths[opcode]
+	instruction := Instruction{A: opcode}
 	want := 1
-	if op.bits == noOperand {
+	if bits == noOperand {
 		want = 0
 	}
 	if len(operands) != want {
 		return Instruction{}, fmt.Errorf("%s: ожидается операндов: %d", mnemonic, want)
 	}
-	if op.bits == noOperand {
+	if bits == noOperand {
 		return instruction, nil
 	}
-	value, err := strconv.ParseUint(operands[0], 10, op.bits)
+	value, err := strconv.ParseUint(operands[0], 10, bits)
 	if err != nil {
-		maximum := (uint32(1) << op.bits) - 1
+		maximum := (uint32(1) << bits) - 1
 		return Instruction{}, fmt.Errorf("%s: требуется целое число от 0 до %d", mnemonic, maximum)
 	}
 	operand := uint32(value)

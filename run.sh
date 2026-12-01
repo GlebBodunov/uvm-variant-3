@@ -2,9 +2,15 @@
 set -eu
 cd -- "$(dirname -- "$0")"
 
-if [ "${1:-}" = test ]; then
-    shift
-    exec go test ./... "$@"
-fi
+case "${1:-}" in
+    test)
+        shift
+        exec go test ./... "$@"
+        ;;
+    interpret)
+        shift
+        exec go run ./src/cmd/interpreter "$@"
+        ;;
+esac
 
 exec go run ./src/cmd/assembler "$@"

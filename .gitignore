@@ -16,6 +16,7 @@ dist/
 *.test
 *.out
 *.csv
+!tests/data/*.csv
 *.zip
 *.tar
 *.tar.gz
